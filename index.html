@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OiãoClima — Dashboard Meteorológico</title>
+    <meta name="description" content="Dashboard meteorológico interativo com previsões, gráficos e visualizações em tempo real">
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    
+    <!-- Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+    
+    <!-- Styles -->
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/animations.css">
+    <link rel="stylesheet" href="css/responsive.css">
+
+    <!-- Favicon -->
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌤️</text></svg>">
+</head>
+<body>
+
+    <!-- Animated Background -->
+    <div class="bg-animated" id="bgAnimated">
+        <div class="bg-gradient"></div>
+        <div class="particles" id="particles"></div>
+        <div class="weather-effect" id="weatherEffect"></div>
+    </div>
+
+    <!-- Loading Screen -->
+    <div class="loading-screen" id="loadingScreen">
+        <div class="loader">
+            <div class="loader-sun">
+                <div class="sun-core"></div>
+                <div class="sun-ray"></div>
+                <div class="sun-ray"></div>
+                <div class="sun-ray"></div>
+                <div class="sun-ray"></div>
+                <div class="sun-ray"></div>
+                <div class="sun-ray"></div>
+                <div class="sun-ray"></div>
+                <div class="sun-ray"></div>
+            </div>
+            <p class="loader-text">Carregando dados meteorológicos...</p>
+            <div class="loader-bar">
+                <div class="loader-bar-fill"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main App -->
+    <div class="app" id="app">
+        
+        <!-- Header -->
+        <header class="header">
+            <div class="header-left">
+                <div class="logo">
+                    <span class="logo-icon">🌤️</span>
+                    <div class="logo-text">
+                        <h1>OiãoClima</h1>
+                        <span class="logo-subtitle">Dashboard Meteorológico</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="header-center">
+                <div class="search-container">
+                    <i class="fas fa-search search-icon"></i>
+                    <input 
+                        type="text" 
+                        id="searchInput" 
+                        class="search-input" 
+                        placeholder="Buscar cidade..." 
+                        autocomplete="off"
+                    >
+                    <button class="search-btn" id="searchBtn" title="Buscar">
+                        <i class="fas fa-arrow-right"></i>
+                    </button>
+                    <div class="search-suggestions" id="searchSuggestions"></div>
+                </div>
+            </div>
+            
+            <div class="header-right">
+                <button class="btn-icon" id="btnLocation" title="Usar minha localização">
+                    <i class="fas fa-crosshairs"></i>
+                </button>
+                <button class="btn-icon" id="btnUnit" title="Alternar °C / °F">
+                    <span class="unit-label">°C</span>
+                </button>
+                <button class="btn-icon" id="btnTheme" title="Alternar tema">
+                    <i class="fas fa-moon"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- Alert Banner -->
+        <div class="alert-banner hidden" id="alertBanner">
+            <i class="fas fa-exclamation-triangle"></i>
+            <span id="alertText"></span>
+            <button class="alert-close" id="alertClose"><i class="fas fa-times"></i></button>
+        </div>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            
+            <!-- Left Column -->
+            <section class="col-left">
+                
+                <!-- Current Weather Card -->
+                <div class="card card-current glass-card animate-in">
+                    <div class="card-glow"></div>
+                    <div class="current-top">
+                        <div class="current-location">
+                            <h2 id="cityName">—</h2>
+                            <p class="current-date" id="currentDate">—</p>
+                            <p class="current-coords" id="currentCoords"></p>
+                        </div>
+                        <div class="current-badge" id="weatherBadge">
+                            <span id="weatherCondition">—</span>
+                        </div>
+                    </div>
+                    
+                    <div class="current-body">
+                        <div class="current-temp-section">
+                            <div class="weather-icon-large" id="weatherIconLarge">
+                                <img src="" alt="weather" id="weatherImg">
+                            </div>
+                            <div class="temp-display">
+                                <span class="temp-value" id="tempValue">--</span>
+                                <span class="temp-unit" id="tempUnit">°C</span>
+                            </div>
+                            <div class="temp-feels">
+                                <span>Sensação térmica</span>
+                                <strong id="feelsLike">--°</strong>
+                            </div>
+                        </div>
+                        
+                        <div class="current-details-grid">
+                            <div class="detail-item">
+                                <div class="detail-icon"><i class="fas fa-temperature-high"></i></div>
+                                <div class="detail-info">
+                                    <span class="detail-label">Máx / Mín</span>
+                                    <span class="detail-value" id="tempRange">--° / --°</span>
+                                </div>
+                            </div>
+                            <div class="detail-item">
+                                <div class="detail-icon"><i class="fas fa-droplet"></i></div>
+                                <div class="detail-info">
+                                    <span class="detail-label">Umidade</span>
+                                    <span class="detail-value" id="humidity">--%</span>
+                                </div>
+                            </div>
+                            <div class="detail-item">
+                                <div class="detail-icon"><i class="fas fa-wind"></i></div>
+                                <div class="detail-info">
+                                    <span class="detail-label">Vento</span>
+                                    <span class="detail-value" id="windSpeed">-- km/h</span>
+                                </div>
+                            </div>
+                            <div class="detail-item">
+                                <div class="detail-icon"><i class="fas fa-eye"></i></div>
+                                <div class="detail-info">
+                                    <span class="detail-label">Visibilidade</span>
+                                    <span class="detail-value" id="visibility">-- km</span>
+                                </div>
+                            </div>
+                            <div class="detail-item">
+                                <div class="detail-icon"><i class="fas fa-gauge-high"></i></div>
+                                <div class="detail-info">
+                                    <span class="detail-label">Pressão</span>
+                                    <span class="detail-value" id="pressure">-- hPa</span>
+                                </div>
+                            </div>
+                            <div class="detail-item">
+                                <div class="detail-icon"><i class="fas fa-cloud-rain"></i></div>
+                                <div class="detail-info">
+                                    <span class="detail-label">Chance de Chuva</span>
+                                    <span class="detail-value" id="rainChance">--%</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sun & Moon Card -->
+                <div class="card glass-card animate-in" style="--delay: 0.1s">
+                    <div class="card-header">
+                        <h3><i class="fas fa-sun"></i> Sol & Lua</h3>
+                    </div>
+                    <div class="sun-moon-content">
+                        <div class="sun-arc-container">
+                            <canvas id="sunArcCanvas" width="300" height="160"></canvas>
+                            <div class="sun-times">
+                                <div class="sun-time sunrise-time">
+                                    <i class="fas fa-arrow-up"></i>
+                                    <span id="sunriseTime">--:--</span>
+                                    <small>Nascer</small>
+                                </div>
+                                <div class="sun-time sunset-time">
+                                    <i class="fas fa-arrow-down"></i>
+                                    <span id="sunsetTime">--:--</span>
+                                    <small>Pôr</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="daylight-info">
+                            <div class="daylight-item">
+                                <span class="daylight-label">Duração do dia</span>
+                                <span class="daylight-value" id="dayDuration">--h --min</span>
+                            </div>
+                            <div class="daylight-item">
+                                <span class="daylight-label">UV Index</span>
+                                <div class="uv-meter">
+                                    <div class="uv-bar">
+                                        <div class="uv-fill" id="uvFill"></div>
+                                        <div class="uv-indicator" id="uvIndicator"></div>
+                                    </div>
+                                    <span class="uv-value" id="uvValue">--</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </section>
+
+            <!-- Center Column -->
+            <section class="col-center">
+                
+                <!-- Hourly Forecast -->
+                <div class="card glass-card animate-in" style="--delay: 0.15s">
+                    <div class="card-header">
+                        <h3><i class="fas fa-clock"></i> Previsão por Hora</h3>
+                        <div class="card-tabs">
+                            <button class="tab-btn active" data-tab="temp">Temperatura</button>
+                            <button class="tab-btn" data-tab="rain">Chuva</button>
+                            <button class="tab-btn" data-tab="wind">Vento</button>
+                        </div>
+                    </div>
+                    <div class="hourly-chart-container">
+                        <canvas id="hourlyChart"></canvas>
+                    </div>
+                    <div class="hourly-scroll" id="hourlyScroll">
+                        <!-- Hourly items will be injected -->
+                    </div>
+                </div>
+
+                <!-- 7-Day Forecast -->
+                <div class="card glass-card animate-in" style="--delay: 0.2s">
+                    <div class="card-header">
+                        <h3><i class="fas fa-calendar-week"></i> Previsão 7 Dias</h3>
+                    </div>
+                    <div class="forecast-chart-container">
+                        <canvas id="forecastChart"></canvas>
+                    </div>
+                    <div class="forecast-list" id="forecastList">
+                        <!-- Forecast items will be injected -->
+                    </div>
+                </div>
+
+            </section>
+
+            <!-- Right Column -->
+            <section class="col-right">
+                
+                <!-- Wind Compass -->
+                <div class="card glass-card animate-in" style="--delay: 0.25s">
+                    <div class="card-header">
+                        <h3><i class="fas fa-compass"></i> Direção do Vento</h3>
+                    </div>
+                    <div class="compass-container">
+                        <div class="compass">
+                            <div class="compass-ring">
+                                <span class="compass-dir" style="--rot: 0deg">N</span>
+                                <span class="compass-dir" style="--rot: 45deg">NE</span>
+                                <span class="compass-dir" style="--rot: 90deg">L</span>
+                                <span class="compass-dir" style="--rot: 135deg">SE</span>
+                                <span class="compass-dir" style="--rot: 180deg">S</span>
+                                <span class="compass-dir" style="--rot: 225deg">SO</span>
+                                <span class="compass-dir" style="--rot: 270deg">O</span>
+                                <span class="compass-dir" style="--rot: 315deg">NO</span>
+                            </div>
+                            <div class="compass-needle" id="compassNeedle">
+                                <div class="needle-n"></div>
+                                <div class="needle-s"></div>
+                            </div>
+                            <div class="compass-center">
+                                <span id="windDeg">--°</span>
+                            </div>
+                        </div>
+                        <div class="wind-details">
+                            <div class="wind-detail">
+                                <span class="wind-detail-label">Velocidade</span>
+                                <span class="wind-detail-value" id="windSpeedDetail">-- km/h</span>
+                            </div>
+                            <div class="wind-detail">
+                                <span class="wind-detail-label">Rajadas</span>
+                                <span class="wind-detail-value" id="windGust">-- km/h</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Atmosphere Card -->
+                <div class="card glass-card animate-in" style="--delay: 0.3s">
+                    <div class="card-header">
+                        <h3><i class="fas fa-smog"></i> Qualidade do Ar</h3>
+                    </div>
+                    <div class="aqi-container">
+                        <div class="aqi-gauge">
+                            <canvas id="aqiGauge" width="200" height="120"></canvas>
+                            <div class="aqi-center-text">
+                                <span class="aqi-number" id="aqiNumber">--</span>
+                                <span class="aqi-label" id="aqiLabel">—</span>
+                            </div>
+                        </div>
+                        <div class="aqi-details" id="aqiDetails">
+                            <div class="aqi-item">
+                                <span class="aqi-component">PM2.5</span>
+                                <div class="aqi-bar-mini"><div class="aqi-bar-fill" id="pm25Bar"></div></div>
+                                <span class="aqi-val" id="pm25Val">--</span>
+                            </div>
+                            <div class="aqi-item">
+                                <span class="aqi-component">PM10</span>
+                                <div class="aqi-bar-mini"><div class="aqi-bar-fill" id="pm10Bar"></div></div>
+                                <span class="aqi-val" id="pm10Val">--</span>
+                            </div>
+                            <div class="aqi-item">
+                                <span class="aqi-component">O₃</span>
+                                <div class="aqi-bar-mini"><div class="aqi-bar-fill" id="o3Bar"></div></div>
+                                <span class="aqi-val" id="o3Val">--</span>
+                            </div>
+                            <div class="aqi-item">
+                                <span class="aqi-component">NO₂</span>
+                                <div class="aqi-bar-mini"><div class="aqi-bar-fill" id="no2Bar"></div></div>
+                                <span class="aqi-val" id="no2Val">--</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Humidity & Dew Point -->
+                <div class="card glass-card animate-in" style="--delay: 0.35s">
+                    <div class="card-header">
+                        <h3><i class="fas fa-droplet"></i> Umidade & Precipitação</h3>
+                    </div>
+                    <div class="humidity-chart-container">
+                        <canvas id="humidityChart"></canvas>
+                    </div>
+                </div>
+
+            </section>
+
+        </main>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <div class="footer-content">
+                <p>
+                    Desenvolvido com <span class="heart">❤️</span> por 
+                    <a href="https://github.com/" target="_blank" rel="noopener">Seu Nome</a>
+                </p>
+                <p class="footer-api">Dados: OpenWeatherMap API • Atualizado: <span id="lastUpdate">--:--</span></p>
+            </div>
+        </footer>
+
+    </div>
+
+    <!-- Toast Notifications -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- Scripts -->
+    <script src="js/config.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/charts.js"></script>
+    <script src="js/ui.js"></script>
+    <script src="js/app.js"></script>
+
+</body>
+</html>

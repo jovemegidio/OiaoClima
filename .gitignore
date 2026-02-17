@@ -1,0 +1,8 @@
+# OiaoClima - Dashboard Meteorológico
+# Descomente a linha abaixo se não quiser expor sua API key
+# js/config.js
+
+# System
+.DS_Store
+Thumbs.db
+*.log
